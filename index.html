@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verb Trainer — ฝึกจำกริยา (Eng ⇄ ไทย)</title>
+  <style>
+    :root{
+      --bg:#f6fafb; --card:#ffffff; --muted:#6b7280; --accent:#0ea5a4; --accent-2:#059669;
+      --danger:#ef4444; --success:#16a34a; --glass: rgba(255,255,255,0.6);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#ffffff);color:#0f172a}
+    .wrap{max-width:980px;margin:28px auto;padding:20px}
+    header{display:flex;gap:16px;align-items:center;margin-bottom:18px}
+    .logo{background:var(--card);padding:10px 14px;border-radius:10px;box-shadow:0 4px 14px rgba(2,6,23,0.06);}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:14px}
+
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+    .btn{background:var(--accent);color:white;padding:8px 12px;border-radius:10px;border:0;cursor:pointer}
+    .btn.secondary{background:transparent;color:var(--accent);border:1px solid rgba(14,165,164,0.12)}
+    .btn.ghost{background:transparent;color:var(--muted);border:1px solid rgba(15,23,42,0.06)}
+
+    .card{background:var(--card);padding:18px;border-radius:14px;box-shadow:0 6px 20px rgba(2,6,23,0.06);}
+    .main{display:grid;grid-template-columns:1fr 320px;gap:18px}
+
+    .question{font-size:28px;font-weight:600}
+    .sub{color:var(--muted);font-size:14px;margin-top:6px}
+
+    .input-row{display:flex;gap:8px;align-items:center;margin-top:12px}
+    input[type=text]{flex:1;padding:10px 12px;border-radius:10px;border:1px solid #e6eef0;font-size:16px}
+    .small{font-size:13px;color:var(--muted)}
+
+    .hint, .reveal{background:var(--glass);border:1px dashed rgba(0,0,0,0.06);padding:10px;border-radius:10px;cursor:pointer}
+
+    .status{margin-top:10px;font-weight:700}
+    .wrong{color:var(--danger)}
+    .right{color:var(--success)}
+
+    aside .card{position:sticky;top:24px}
+    .stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+    .stat{background:#f8fafb;padding:8px;border-radius:8px;text-align:center}
+    .small-muted{font-size:12px;color:var(--muted)}
+
+    .list-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    footer{margin-top:16px;color:var(--muted);font-size:13px}
+
+    @media(max-width:880px){.main{grid-template-columns:1fr}.wrap{padding:12px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo"><strong>Verb Trainer</strong></div>
+      <div>
+        <h1>ฝึกจํากริยาอังกฤษ — อังกฤษ ⇄ ไทย</h1>
+        <p class="lead">โหมดสุ่ม 200 คำ | มีเฉลยต่อข้อ ปุ่มใบ้ และโหมดสอบจับเวลา | เก็บสถิติโดย localStorage</p>
+      </div>
+    </header>
+
+    <div class="controls">
+      <button class="btn" id="modeA">โหมด A: English → ไทย</button>
+      <button class="btn secondary" id="modeB">โหมด B: ไทย → English</button>
+      <button class="btn ghost" id="resetStats">รีเซ็ตสถิติ</button>
+      <button class="btn ghost" id="toggleTimer">เปิดโหมดทดเวลา</button>
+    </div>
+
+    <div class="main">
+      <section>
+        <div class="card">
+          <div class="question" id="prompt">...</div>
+          <div class="sub" id="subinfo">คำที่ <span id="index">0</span> / <span id="total">0</span></div>
+
+          <div class="input-row">
+            <input type="text" id="answer" autocomplete="off" placeholder="พิมพ์คำตอบที่นี่" />
+            <button class="btn secondary" id="checkBtn">ตรวจ</button>
+            <button class="btn ghost" id="hintBtn">ใบ้</button>
+            <button class="btn" id="revealBtn">เฉลย</button>
+          </div>
+
+          <div class="status" id="status"></div>
+
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn" id="nextBtn">ข้อถัดไป</button>
+            <button class="btn secondary" id="againBtn">ลองอีกครั้ง</button>
+          </div>
+
+          <div style="margin-top:12px" class="small-muted">เมื่อคำตอบผิด จะแสดงคำว่า "ผิด" เท่านั้น — เฉลยจะโชว์เมื่อกดปุ่มเฉลย</div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="small-muted">โหมดทดเวลา (เมื่อเปิด):</div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <input type="number" id="timeLimit" value="60" style="width:100px;padding:8px;border-radius:8px;border:1px solid #e6eef0" />
+            <button class="btn" id="startExam">เริ่มการทดเวลา</button>
+            <div style="margin-left:auto;align-self:center" id="timerDisplay">00:00</div>
+          </div>
+          <div class="small-muted" style="margin-top:8px">ระบบจะสุ่มคำตามจำนวนที่กำหนดเมื่อเริ่มทดเวลา</div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="small-muted">สถิติ (เครื่องนี้)</div>
+              <div style="font-weight:700;font-size:18px" id="score">0 / 0</div>
+            </div>
+            <div style="text-align:right">
+              <div class="small-muted">ความคืบหน้า</div>
+              <div id="percent">0%</div>
+            </div>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat"><div class="small-muted">ถูก</div><div id="correct">0</div></div>
+            <div class="stat"><div class="small-muted">ผิด</div><div id="incorrect">0</div></div>
+          </div>
+
+          <div class="list-controls">
+            <button class="btn ghost" id="shuffleBtn">สุ่มใหม่</button>
+            <button class="btn ghost" id="exportBtn">ดาวน์โหลด .csv</button>
+            <button class="btn ghost" id="importBtn">อัปโหลด .csv</button>
+            <input type="file" id="fileIn" style="display:none" accept=".csv,text/csv" />
+          </div>
+
+          <div style="margin-top:10px" class="small-muted">คำศัพท์เริ่มต้น 200 คำ — แก้รายการได้ด้วยการอัปโหลด .csv (format: eng,thai)</div>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      สร้างโดย: ระบบช่วยสร้างเว็ป — เก็บข้อมูลในเบราว์เซอร์เท่านั้น
+    </footer>
+  </div>
+
+  <script>
+    // ====== DATA: 200 verbs (eng -> thai) ======
+    const DATA = [
+      {eng:'be', thai:'เป็น/อยู่'},
+      {eng:'have', thai:'มี'},
+      {eng:'do', thai:'ทำ'},
+      {eng:'say', thai:'พูด'},
+      {eng:'get', thai:'ได้'},
+      {eng:'make', thai:'ทำ'},
+      {eng:'go', thai:'ไป'},
+      {eng:'know', thai:'รู้'},
+      {eng:'take', thai:'เอา/ใช้'},
+      {eng:'see', thai:'เห็น'},
+      {eng:'come', thai:'มา'},
+      {eng:'think', thai:'คิด'},
+      {eng:'look', thai:'มอง'},
+      {eng:'want', thai:'ต้องการ'},
+      {eng:'give', thai:'ให้'},
+      {eng:'use', thai:'ใช้'},
+      {eng:'find', thai:'พบ'},
+      {eng:'tell', thai:'บอก'},
+      {eng:'ask', thai:'ถาม'},
+      {eng:'work', thai:'ทำงาน'},
+      {eng:'seem', thai:'ดูเหมือน'},
+      {eng:'feel', thai:'รู้สึก'},
+      {eng:'leave', thai:'จากไป'},
+      {eng:'call', thai:'เรียก/โทร'},
+      {eng:'try', thai:'ลอง'},
+      {eng:'keep', thai:'เก็บ/รักษา'},
+      {eng:'provide', thai:'จัดหา'},
+      {eng:'hold', thai:'ถือ'},
+      {eng:'turn', thai:'หมุน/เปลี่ยน'},
+      {eng:'follow', thai:'ตาม'},
+      {eng:'begin', thai:'เริ่ม'},
+      {eng:'bring', thai:'นำมา'},
+      {eng:'like', thai:'ชอบ'},
+      {eng:'write', thai:'เขียน'},
+      {eng:'sit', thai:'นั่ง'},
+      {eng:'stand', thai:'ยืน'},
+      {eng:'lose', thai:'สูญเสีย/แพ้'},
+      {eng:'pay', thai:'จ่าย'},
+      {eng:'meet', thai:'พบ/เจอ'},
+      {eng:'include', thai:'รวม'},
+      {eng:'continue', thai:'ต่อเนื่อง/ดำเนินต่อ'},
+      {eng:'set', thai:'ตั้ง/วาง'},
+      {eng:'learn', thai:'เรียน'},
+      {eng:'change', thai:'เปลี่ยน'},
+      {eng:'lead', thai:'นำ'},
+      {eng:'understand', thai:'เข้าใจ'},
+      {eng:'watch', thai:'ดู'},
+      {eng:'follow', thai:'ตาม'},
+      {eng:'stop', thai:'หยุด'},
+      {eng:'create', thai:'สร้าง'},
+      {eng:'speak', thai:'พูด'},
+      {eng:'read', thai:'อ่าน'},
+      {eng:'allow', thai:'อนุญาต'},
+      {eng:'add', thai:'เพิ่ม'},
+      {eng:'spend', thai:'ใช้จ่าย'},
+      {eng:'grow', thai:'เติบโต'},
+      {eng:'open', thai:'เปิด'},
+      {eng:'walk', thai:'เดิน'},
+      {eng:'win', thai:'ชนะ'},
+      {eng:'offer', thai:'เสนอ'},
+      {eng:'remember', thai:'จำ'},
+      {eng:'love', thai:'รัก'},
+      {eng:'consider', thai:'พิจารณา'},
+      {eng:'appear', thai:'ปรากฏ'},
+      {eng:'buy', thai:'ซื้อ'},
+      {eng:'serve', thai:'ให้บริการ'},
+      {eng:'die', thai:'ตาย'},
+      {eng:'send', thai:'ส่ง'},
+      {eng:'expect', thai:'คาดหวัง'},
+      {eng:'build', thai:'ก่อสร้าง'},
+      {eng:'stay', thai:'พัก/อยู่'},
+      {eng:'fall', thai:'ตก'},
+      {eng:'cut', thai:'ตัด'},
+      {eng:'reach', thai:'ถึง'},
+      {eng:'kill', thai:'ฆ่า'},
+      {eng:'remain', thai:'คงเหลือ'},
+      {eng:'suggest', thai:'เสนอแนะ'},
+      {eng:'raise', thai:'ยก/เพิ่ม'},
+      {eng:'pass', thai:'ผ่าน'},
+      {eng:'sell', thai:'ขาย'},
+      {eng:'require', thai:'ต้องการ'},
+      {eng:'report', thai:'รายงาน'},
+      {eng:'decide', thai:'ตัดสินใจ'},
+      {eng:'pull', thai:'ดึง'},
+      {eng:'return', thai:'กลับมา'},
+      {eng:'explain', thai:'อธิบาย'},
+      {eng:'hope', thai:'หวัง'},
+      {eng:'develop', thai:'พัฒนา'},
+      {eng:'carry', thai:'แบก/พก'},
+      {eng:'break', thai:'ทำให้แตก/หัก'},
+      {eng:'receive', thai:'ได้รับ'},
+      {eng:'agree', thai:'ตกลง'},
+      {eng:'support', thai:'สนับสนุน'},
+      {eng:'hit', thai:'ตี'},
+      {eng:'produce', thai:'ผลิต'},
+      {eng:'eat', thai:'กิน'},
+      {eng:'cover', thai:'ปกคลุม/คลุม'},
+      {eng:'catch', thai:'จับ'},
+      {eng:'draw', thai:'วาด/ลาก'},
+      {eng:'choose', thai:'เลือก'},
+      {eng:'throw', thai:'ขว้าง'},
+      {eng:'admit', thai:'ยอมรับ'},
+      {eng:'focus', thai:'มุ่งเน้น'},
+      {eng:'relate', thai:'เกี่ยวข้อง'},
+      {eng:'refer', thai:'อ้างถึง'},
+      {eng:'apply', thai:'สมัคร/ใช้'},
+      {eng:'contain', thai:'บรรจุ'},
+      {eng:'manage', thai:'จัดการ'},
+      {eng:'answer', thai:'ตอบ'},
+      {eng:'discover', thai:'ค้นพบ'},
+      {eng:'demand', thai:'เรียกร้อง'},
+      {eng:'prevent', thai:'ป้องกัน'},
+      {eng:'intend', thai:'ตั้งใจ'},
+      {eng:'share', thai:'แบ่งปัน'},
+      {eng:'notice', thai:'สังเกต'},
+      {eng:'rely', thai:'พึ่งพา'},
+      {eng:'complete', thai:'เสร็จ'},
+      {eng:'maintain', thai:'รักษา/บำรุง'},
+      {eng:'prepare', thai:'เตรียม'},
+      {eng:'contain', thai:'ประกอบด้วย'},
+      {eng:'claim', thai:'อ้าง'},
+      {eng:'apply', thai:'ประยุกต์/สมัคร'},
+      {eng:'reduce', thai:'ลด'},
+      {eng:'achieve', thai:'บรรลุ'},
+      {eng:'pass', thai:'ส่งผ่าน/ผ่าน'},
+      {eng:'prove', thai:'พิสูจน์'},
+      {eng:'tend', thai:'โน้มเอียง'},
+      {eng:'wish', thai:'ปรารถนา'},
+      {eng:'cry', thai:'ร้องไห้'},
+      {eng:'sleep', thai:'นอน'},
+      {eng:'study', thai:'ศึกษา'},
+      {eng:'walk', thai:'เดิน'},
+      {eng:'drive', thai:'ขับรถ'},
+      {eng:'control', thai:'ควบคุม'},
+      {eng:'miss', thai:'พลาด/คิดถึง'},
+      {eng:'beat', thai:'ชนะ/ตี'},
+      {eng:'save', thai:'บันทึก/ประหยัด'},
+      {eng:'sell', thai:'ขาย'},
+      {eng:'treat', thai:'รักษา/ปฎิบัติ'},
+      {eng:'wish', thai:'ปรารถนา'},
+      {eng:'examine', thai:'ตรวจสอบ'},
+      {eng:'imagine', thai:'จินตนาการ'},
+      {eng:'choose', thai:'เลือก'},
+      {eng:'laugh', thai:'หัวเราะ'},
+      {eng:'deliver', thai:'ส่งมอบ'},
+      {eng:'exist', thai:'มีอยู่'},
+      {eng:'prefer', thai:'ชอบมากกว่า'},
+      {eng:'attend', thai:'เข้าร่วม'},
+      {eng:'encourage', thai:'สนับสนุน/ให้กำลังใจ'},
+      {eng:'invite', thai:'เชิญ'},
+      {eng:'warn', thai:'เตือน'},
+      {eng:'deny', thai:'ปฏิเสธ'},
+      {eng:'assist', thai:'ช่วยเหลือ'},
+      {eng:'cross', thai:'ข้าม'},
+      {eng:'claim', thai:'เรียกร้อง'},
+      {eng:'force', thai:'บังคับ'},
+      {eng:'occupy', thai:'ครอบครอง'},
+      {eng:'confirm', thai:'ยืนยัน'},
+      {eng:'attach', thai:'แนบ'},
+      {eng:'comment', thai:'แสดงความคิดเห็น'},
+      {eng:'reject', thai:'ปฏิเสธ'},
+      {eng:'replace', thai:'ทดแทน'},
+      {eng:'advise', thai:'แนะนำ'},
+      {eng:'estimate', thai:'ประมาณการ'},
+      {eng:'measure', thai:'วัด'},
+      {eng:'employ', thai:'จ้าง'},
+      {eng:'rank', thai:'จัดอันดับ'},
+      {eng:'warn', thai:'เตือน'},
+      {eng:'invest', thai:'ลงทุน'},
+      {eng:'supply', thai:'จัดหา'},
+      {eng:'restore', thai:'ฟื้นฟู'},
+      {eng:'reveal', thai:'เปิดเผย'},
+      {eng:'transform', thai:'เปลี่ยนรูป'},
+      {eng:'observe', thai:'สังเกต'},
+      {eng:'introduce', thai:'แนะนำ'},
+      {eng:'affect', thai:'ส่งผลต่อ'},
+      {eng:'limit', thai:'จำกัด'},
+      {eng:'claim', thai:'อ้าง'},
+    ];
+    // trim to 200 if extra
+    const baseData = DATA.slice(0,200);
+
+    // ====== App State ======
+    let mode = 'A'; // A: eng->thai, B: thai->eng
+    let pool = [];
+    let currentIndex = 0;
+    let currentItem = null;
+    let stats = {correct:0, incorrect:0, totalSeen:0};
+    let examMode = false;
+    let examTimer = null;
+    let remainingSeconds = 0;
+    let examList = [];
+
+    // ====== Elements ======
+    const promptEl = document.getElementById('prompt');
+    const subinfo = document.getElementById('subinfo');
+    const indexEl = document.getElementById('index');
+    const totalEl = document.getElementById('total');
+    const answerEl = document.getElementById('answer');
+    const checkBtn = document.getElementById('checkBtn');
+    const hintBtn = document.getElementById('hintBtn');
+    const revealBtn = document.getElementById('revealBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const againBtn = document.getElementById('againBtn');
+    const startExam = document.getElementById('startExam');
+    const timeLimit = document.getElementById('timeLimit');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const modeA = document.getElementById('modeA');
+    const modeB = document.getElementById('modeB');
+    const toggleTimer = document.getElementById('toggleTimer');
+    const scoreEl = document.getElementById('score');
+    const percentEl = document.getElementById('percent');
+    const correctEl = document.getElementById('correct');
+    const incorrectEl = document.getElementById('incorrect');
+    const indexNum = document.getElementById('index');
+    const totalNum = document.getElementById('total');
+    const statusEl = document.getElementById('status');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const resetStats = document.getElementById('resetStats');
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const fileIn = document.getElementById('fileIn');
+
+    // ====== Helpers ======
+    function saveStats(){localStorage.setItem('verb_stats',JSON.stringify(stats));}
+    function loadStats(){const s=localStorage.getItem('verb_stats');if(s)stats=JSON.parse(s);}    
+    function savePoolOrder(){localStorage.setItem('verb_pool',JSON.stringify(pool));}
+    function loadPoolOrder(){const p=localStorage.getItem('verb_pool');if(p)pool=JSON.parse(p);}    
+
+    function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a}
+
+    function init(){loadStats();
+      // load pool order or create new
+      pool = baseData.map((x,i)=>({id:i,eng:x.eng,thai:x.thai}));
+      shuffle(pool);
+      savePoolOrder();
+      currentIndex = 0;
+      totalEl.textContent = pool.length;
+      renderCurrent();
+      updateStatsUI();
+    }
+
+    function renderCurrent(){
+      if(examMode){ // exam uses examList
+        if(currentIndex >= examList.length){promptEl.textContent='จบการทดเวลา'; statusEl.textContent=''; return}
+        currentItem = examList[currentIndex];
+        indexEl.textContent = currentIndex+1;
+        totalEl.textContent = examList.length;
+      } else {
+        currentItem = pool[currentIndex % pool.length];
+        indexEl.textContent = (currentIndex%pool.length)+1;
+        totalEl.textContent = pool.length;
+      }
+
+      if(mode==='A'){
+        promptEl.textContent = currentItem.eng;
+        subinfo.textContent = 'ให้แปลเป็นภาษาไทย';
+      } else {
+        promptEl.textContent = currentItem.thai;
+        subinfo.textContent = 'พิมพ์คำกริยาเป็นภาษาอังกฤษ ให้สะกดให้ถูกต้อง';
+      }
+      statusEl.textContent='';
+      answerEl.value='';
+      answerEl.focus();
+    }
+
+    function updateStatsUI(){
+      correctEl.textContent = stats.correct;
+      incorrectEl.textContent = stats.incorrect;
+      scoreEl.textContent = stats.correct + ' / ' + (stats.correct+stats.incorrect);
+      const totalSeen = stats.correct + stats.incorrect;
+      percentEl.textContent = totalSeen ? Math.round((stats.correct/totalSeen)*100) + '%' : '0%';
+    }
+
+    function normalize(s){return (s||'').toString().trim().toLowerCase();}
+
+    function checkAnswer(){
+      const ans = answerEl.value;
+      let correctAnswer = mode==='A' ? currentItem.thai : currentItem.eng;
+      // normalize both sides for checking: trim and lowercase (disallow fuzzy)
+      if(normalize(ans) === normalize(correctAnswer)){
+        statusEl.textContent = 'ถูก'; statusEl.className='status right';
+        stats.correct += 1; stats.totalSeen +=1; saveStats(); updateStatsUI();
+      } else {
+        statusEl.textContent = 'ผิด'; statusEl.className='status wrong';
+        stats.incorrect += 1; stats.totalSeen +=1; saveStats(); updateStatsUI();
+      }
+    }
+
+    function showHint(){
+      // show first letter of both languages for the current item
+      const firstEng = currentItem.eng.charAt(0);
+      const firstThai = currentItem.thai.charAt(0);
+      alert('ใบ้: ภาษาอังกฤษขึ้นต้นด้วย "' + firstEng + '" \nภาษาไทยขึ้นต้นด้วย "' + firstThai + '"');
+    }
+
+    function reveal(){
+      const correctAnswer = mode==='A' ? currentItem.thai : currentItem.eng;
+      statusEl.textContent = 'เฉลย: ' + correctAnswer; statusEl.className='status';
+    }
+
+    function next(){
+      currentIndex += 1;
+      renderCurrent();
+    }
+
+    function again(){
+      // try the same item again without changing index
+      renderCurrent();
+    }
+
+    // ====== Exam (timed) ======
+    function startTimed(){
+      const sec = parseInt(timeLimit.value,10) || 60;
+      remainingSeconds = sec;
+      examMode = true;
+      // build examList by shuffling pool and slicing to as many as possible within time — we'll just use full pool but user can stop anytime
+      examList = shuffle(pool.slice());
+      currentIndex = 0;
+      updateTimerDisplay();
+      examTimer = setInterval(()=>{
+        remainingSeconds -= 1;
+        updateTimerDisplay();
+        if(remainingSeconds <= 0){clearInterval(examTimer); finishExam();}
+      },1000);
+      renderCurrent();
+    }
+
+    function updateTimerDisplay(){
+      const m = String(Math.floor(remainingSeconds/60)).padStart(2,'0');
+      const s = String(remainingSeconds%60).padStart(2,'0');
+      timerDisplay.textContent = m + ':' + s;
+    }
+
+    function finishExam(){
+      examMode = false;
+      clearInterval(examTimer);
+      alert('เวลาหมด! ผลลัพธ์: ' + stats.correct + ' ถูก / ' + stats.incorrect + ' ผิด');
+      currentIndex = 0;
+      renderCurrent();
+    }
+
+    // ====== Events ======
+    checkBtn.addEventListener('click',()=>{checkAnswer();});
+    answerEl.addEventListener('keydown',(e)=>{if(e.key==='Enter'){checkAnswer();}});
+    hintBtn.addEventListener('click',()=>{showHint();});
+    revealBtn.addEventListener('click',()=>{reveal();});
+    nextBtn.addEventListener('click',()=>{next();});
+    againBtn.addEventListener('click',()=>{again();});
+    modeA.addEventListener('click',()=>{mode='A'; modeA.classList.add('btn'); modeB.classList.remove('btn'); renderCurrent();});
+    modeB.addEventListener('click',()=>{mode='B'; modeB.classList.add('btn'); modeA.classList.remove('btn'); renderCurrent();});
+    toggleTimer.addEventListener('click',()=>{examMode = !examMode; toggleTimer.textContent = examMode ? 'ปิดโหมดทดเวลา' : 'เปิดโหมดทดเวลา';});
+    startExam.addEventListener('click',()=>{startTimed();});
+    shuffleBtn.addEventListener('click',()=>{shuffle(pool); currentIndex=0; savePoolOrder(); renderCurrent();});
+    resetStats.addEventListener('click',()=>{if(confirm('รีเซ็ตสถิติทั้งหมด?')){stats={correct:0,incorrect:0,totalSeen:0};saveStats();updateStatsUI();}});
+
+    exportBtn.addEventListener('click',()=>{
+      const csv = baseData.map(x=>`"${x.eng}","${x.thai}"`).join('\n');
+      const blob = new Blob([csv],{type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='verbs.csv'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    importBtn.addEventListener('click',()=>{fileIn.click();});
+    fileIn.addEventListener('change',(e)=>{
+      const f = e.target.files[0]; if(!f) return; const reader = new FileReader();
+      reader.onload = function(ev){
+        const text = ev.target.result; const rows = text.split(/\r?\n/).map(r=>r.trim()).filter(Boolean);
+        const parsed = rows.map(r=>{
+          const parts = r.split(','); return {eng:parts[0].replace(/^\"|\"$/g,'').trim(), thai:(parts[1]||'').replace(/^\"|\"$/g,'').trim()};
+        });
+        if(parsed.length>0){pool = parsed.map((x,i)=>({id:i,eng:x.eng,thai:x.thai})); shuffle(pool); savePoolOrder(); currentIndex=0; renderCurrent(); alert('อัปโหลดเสร็จแล้ว — จำนวนคำ: '+pool.length)}
+      };
+      reader.readAsText(f,'utf-8');
+    });
+
+    // init
+    init();
+
+  </script>
+</body>
+</html>

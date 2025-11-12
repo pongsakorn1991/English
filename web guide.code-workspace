@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"path": "../web guide"
+		},
+		{
+			"path": "."
+		}
+	],
+	"settings": {
+		"liveServer.settings.multiRootWorkspaceName": "english"
+	}
+}
